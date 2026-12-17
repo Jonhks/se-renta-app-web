@@ -6,11 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { toast } from "react-toastify";
 import {
   doc,
-  updateDoc,
-  increment,
-  getDoc,
-  setDoc,
-  deleteDoc,
+  runTransaction,
   onSnapshot,
 } from "firebase/firestore";
 
@@ -58,6 +54,7 @@ export default function VoteButtons({
       counts.inactiveVotes,
     );
 
+    if (max === 0) return null;
     if (max === counts.confirmations) return "confirm";
     if (max === counts.possibleFraudVotes) return "possible";
     if (max === counts.inactiveVotes) return "inactive";
@@ -120,43 +117,29 @@ export default function VoteButtons({
       const reportRef = doc(db, "reports", reportId);
       const voteRef = doc(db, "reports", reportId, "votes", user.uid);
 
-      // Si hacer clic en el mismo voto -> Toggle (quitar voto)
-      if (activeVote === type) {
-        await deleteDoc(voteRef);
-        await updateDoc(reportRef, {
-          [mapVoteToField(type)]: increment(-1),
-        });
-        toast.info("Voto removido");
-        return;
-      }
-
-      // Si tenía otro voto anterior -> lo cambiamos
-      if (activeVote) {
-        await updateDoc(reportRef, {
-          [mapVoteToField(activeVote)]: increment(-1),
-        });
-      }
-
-      // Guardar el nuevo voto
-      await setDoc(voteRef, {
-        userId: user.uid,
-        voteType: type,
-        updatedAt: new Date().toISOString(),
+      const removed = await runTransaction(db, async (tx) => {
+        const report = await tx.get(reportRef);
+        const previous = await tx.get(voteRef);
+        if (!report.exists()) throw new Error("Reporte no encontrado");
+        const old = previous.data()?.voteType as VoteType | undefined;
+        const changes: Record<string, number> = {};
+        if (old) {
+          const field = mapVoteToField(old);
+          changes[field] = Math.max(0, Number(report.data()[field] ?? 0) - 1);
+        }
+        if (old === type) {
+          tx.delete(voteRef);
+        } else {
+          const field = mapVoteToField(type);
+          changes[field] = Number(report.data()[field] ?? 0) + 1;
+          tx.set(voteRef, { userId: user.uid, voteType: type, updatedAt: new Date().toISOString() });
+        }
+        tx.update(reportRef, changes);
+        // Reputation is awarded only after independent corroboration by trusted backend logic.
+        return old === type;
       });
-
-      // Incrementar nuevo contador en el reporte
-      await updateDoc(reportRef, {
-        [mapVoteToField(type)]: increment(1),
-      });
-
-      // 🔥 Actualizar perfil del usuario (Contribuciones y Estrellas)
-      const userRef = doc(db, "users", user.uid);
-      await updateDoc(userRef, {
-        contributionsCount: increment(1),
-        reputationScore: increment(0.5),
-      });
-
-      toast.success("Voto registrado");
+      if (removed) toast.info("Voto removido");
+      else toast.success("Voto registrado");
     } catch (error) {
       console.error(error);
       toast.error("Error al votar");
@@ -196,7 +179,7 @@ export default function VoteButtons({
       />
 
       <VoteButton
-        label="Fraude confirmado"
+        label="Reportar fraude"
         icon="🚫"
         color="red"
         count={counts.fraudVotes}
