@@ -1,3 +1,6 @@
+import Panel from "./panel";
+import CommunityBox from "./community";
+import { search, type Query } from "@/lib/policy";
 import { pilot } from "@/lib/pilot";
 import { login, logout, submit } from "./actions";
 import Atlas from "./atlas";
@@ -5,29 +8,40 @@ import { cookies } from "next/headers";
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; saved?: string }>;
+  searchParams: Promise<Query>;
 }) {
   await cookies();
-  const query = await searchParams;
+  const params = await searchParams;
+  const query = Object.fromEntries(
+    Object.entries(params).map(([k, v]) => [k, typeof v === "string" ? v : ""]),
+  );
+  const filters = search(query);
   const db = await pilot(true);
-  const map = await db?.rpc("rental_map", {
-    w: -99.38,
-    s: 19.04,
-    e: -98.93,
-    n: 19.61,
-  });
-  const user = db ? (await db.auth.getUser()).data.user : null;
+  const [map, profile, session] = await Promise.all([
+    db?.rpc("find_rentals", filters.rpc),
+    db?.rpc("community_home"),
+    db?.auth.getUser(),
+  ]);
+  const user = session?.data.user;
+  const info = profile?.data;
+  const desk = Math.max(0, Math.min(100000, parseInt(query.desk, 10) || 0));
+  const term = (query.lookup || "").slice(0, 80);
   const admin =
     user?.app_metadata.role === "admin"
-      ? (await db?.rpc("rental_admin"))?.data
+      ? (await db?.rpc("pilot_admin", { page_index: desk, search_term: term }))
+          ?.data
       : null;
   const cases = user ? (await db?.rpc("my_reviews"))?.data : null;
   const appeals = admin ? (await db?.rpc("open_appeals"))?.data : null;
   return (
     <main>
+      <a className="skip" href="#resultados">
+        Saltar a los resultados
+      </a>
       <header>
         <strong>⌂ Se Renta</strong>
         <span>CDMX · Piloto local</span>
+        {admin && <a href="#admin">Administrar</a>}
         {user ? (
           <form action={logout}>
             <button>Salir</button>
@@ -53,10 +67,25 @@ export default async function Home({
         </p>
       )}
       {query.saved && <p role="status">Cambio guardado.</p>}
-      {!map || map.error ? (
+      {info && <CommunityBox info={info} signed={!!user && !info.restricted} />}
+      {info?.restricted && (
+        <p role="status">
+          Tu cuenta tiene restricciones. Solo puedes consultar.
+        </p>
+      )}
+      {!map || map.error || !info ? (
         <p role="alert">Mapa sin conexión a Supabase local.</p>
       ) : (
-        <Atlas rows={map.data} signed={!!user} />
+        <Atlas
+          rows={filters.invalid ? [] : map.data}
+          signed={!!user && !info.restricted}
+          filters={filters}
+          flags={{
+            publishing: info.publishing,
+            confirmations: info.confirmations,
+            inactivity: info.inactivity,
+          }}
+        />
       )}
       {cases?.map(
         (r: { id: string; description: string; pending: boolean }) => (
@@ -85,103 +114,7 @@ export default async function Home({
         ),
       )}
       {admin && (
-        <section>
-          <h2>Moderación y reglas</h2>
-          {appeals?.map(
-            (r: { id: string; description: string; explanation: string }) => (
-              <form key={r.id} action={submit}>
-                <p>
-                  Apelación · {r.description} · {r.explanation}
-                </p>
-                <input type="hidden" name="action" value="resolve" />
-                <input type="hidden" name="target" value={r.id} />
-                <label>
-                  Referencia de revisión independiente
-                  <input
-                    required
-                    name="evidence"
-                    minLength={8}
-                    maxLength={250}
-                  />
-                </label>
-                <button name="decision" value="restore">
-                  Restituir
-                </button>
-                <button name="decision" value="uphold">
-                  Mantener oculto
-                </button>
-              </form>
-            ),
-          )}
-          <form action={submit}>
-            <input type="hidden" name="action" value="config" />
-            {Object.entries({
-              days: "Días",
-              extended: "Máximo",
-              fraud: "Fraude",
-              inactive: "Inactividad",
-              trusted: "Reputación",
-            }).map(([key, label]) => (
-              <label key={key}>
-                {label}
-                <input
-                  name={key}
-                  type="number"
-                  required
-                  defaultValue={admin.versions[0][key]}
-                />
-              </label>
-            ))}
-            <label>
-              Restaurar versión
-              <select name="restore">
-                <option value="">Usar campos anteriores</option>
-                {admin.versions.map((v: { version: number }) => (
-                  <option key={v.version}>{v.version}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Motivo
-              <input name="reason" minLength={5} required />
-            </label>
-            <button>Crear versión</button>
-          </form>
-          {admin.reports?.map(
-            (r: {
-              id: string;
-              description: string;
-              state: string;
-              yes: number;
-              bad: number;
-            }) => (
-              <form key={r.id} action={submit}>
-                <p>
-                  {r.description} · {r.state} · {r.yes} confirmaciones · {r.bad}{" "}
-                  alertas de fraude
-                </p>
-                <input type="hidden" name="action" value="review" />
-                <input type="hidden" name="target" value={r.id} />
-                <label>
-                  Referencia de evidencia privada
-                  <input required minLength={8} name="evidence" />
-                </label>
-                <button name="decision" value="verify">
-                  Corroborar
-                </button>
-                <button name="decision" value="hide">
-                  Ocultar
-                </button>
-              </form>
-            ),
-          )}
-          <details>
-            <summary>Historial y versiones</summary>
-            <pre>
-              {JSON.stringify([admin.history, admin.versions], null, 2)}
-            </pre>
-          </details>
-        </section>
+        <Panel admin={admin} appeals={appeals} page={desk} term={term} />
       )}
       <footer>La reputación se gana, no se compra.</footer>
     </main>

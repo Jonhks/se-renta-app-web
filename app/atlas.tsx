@@ -1,10 +1,12 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { submit } from "./actions";
+import { zones, type search } from "@/lib/policy";
 const states = {
-  green: ["#087655", "Confirmado por vecinos"],
-  yellow: ["#a86400", "Posible fraude"],
-  gray: ["#737780", "Probablemente inactivo"],
+  green: ["#087655", "Predominan las confirmaciones"],
+  yellow: ["#905500", "Posible fraude"],
+  gray: ["#555b64", "Probablemente inactivo"],
   black: ["#192321", "Sin consenso"],
 };
 type Row = {
@@ -20,25 +22,59 @@ type Row = {
   expires_at: string;
 };
 export default function Atlas({
-  rows,
+  rows: results,
+  filters,
+  flags,
   signed,
 }: {
   rows: Row[];
+  filters: ReturnType<typeof search>;
+  flags: { publishing: boolean; confirmations: boolean; inactivity: boolean };
   signed: boolean;
 }) {
+  const { rpc, zone } = filters;
+  const back = new URLSearchParams({
+    zone,
+    min: String(rpc.low_price ?? ""),
+    max: String(rpc.high_price ?? ""),
+    q: rpc.keywords,
+    state: rpc.signal_filter || "",
+    page: String(rpc.page_index),
+  });
+  function link(page: number) {
+    const q = new URLSearchParams(back);
+    q.set("page", String(page));
+    return "/?" + q + "#resultados";
+  }
   const ref = useRef<HTMLDivElement>(null);
   const [coords, locate] = useState<number[]>([]);
+  const rows = results.slice(0, 50);
   useEffect(() => {
     let disposed = false;
     let map: import("leaflet").Map | undefined;
     import("leaflet").then((L) => {
       if (disposed || !ref.current) return;
-      map = L.map(ref.current).setView([19.419, -99.15], 12);
+      map = L.map(ref.current, { scrollWheelZoom: false });
+      map.fitBounds(
+        [
+          [rpc.s, rpc.w],
+          [rpc.n, rpc.e],
+        ],
+        { padding: [10, 10] },
+      );
+      if (results.length > 0)
+        map.fitBounds(
+          L.latLngBounds(
+            results.slice(0, 50).map((r) => L.latLng(r.lat, r.lng)),
+          ),
+          { padding: [25, 25], maxZoom: 15 },
+        );
+
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "© OpenStreetMap contributors",
         maxZoom: 18,
       }).addTo(map);
-      for (const r of rows) {
+      for (const r of results.slice(0, 50)) {
         L.circleMarker([r.lat, r.lng], {
           radius: 10,
           fillColor: states[r.state][0],
@@ -50,16 +86,18 @@ export default function Atlas({
           .bindTooltip(states[r.state][1])
           .on("click", () => document.getElementById(r.id)?.focus());
       }
-      if (signed) map.on("click", (e) => locate([e.latlng.lat, e.latlng.lng]));
+      if (signed && flags.publishing)
+        map.on("click", (e) => locate([e.latlng.lat, e.latlng.lng]));
     });
     return () => {
       disposed = true;
       map?.remove();
     };
-  }, [rows, signed]);
+  }, [results, signed, flags.publishing, rpc.e, rpc.w, rpc.n, rpc.s]);
   function fields(r?: Row) {
     return (
       <form action={submit}>
+        <input type="hidden" name="back" value={back.toString()} />
         <input type="hidden" name="action" value="save" />
         <input type="hidden" name="target" value={r?.id || ""} />
         {!r && (
@@ -105,16 +143,108 @@ export default function Atlas({
   }
   return (
     <>
-      <div ref={ref} className="map" aria-label="Mapa de reportes en CDMX" />
-      {signed ? (
+      <form
+        key={back.toString()}
+        className="filters"
+        aria-label="Filtros de vivienda"
+        action="/#resultados"
+      >
+        <label>
+          Zona aproximada
+          <select name="zone" defaultValue={zone}>
+            {Object.entries(zones).map(([key, [title]]) => (
+              <option key={key} value={key}>
+                {title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Palabras del letrero
+          <input
+            type="search"
+            name="q"
+            maxLength={80}
+            placeholder="Ej. balcón"
+            defaultValue={rpc.keywords}
+          />
+        </label>
+        <label>
+          Desde MXN
+          <input
+            name="min"
+            type="number"
+            min="0"
+            max="10000000"
+            defaultValue={rpc.low_price ?? ""}
+          />
+        </label>
+        <label>
+          Hasta MXN
+          <input
+            name="max"
+            type="number"
+            min="0"
+            max="10000000"
+            defaultValue={rpc.high_price ?? ""}
+          />
+        </label>
+        <label>
+          Estado
+          <select name="state" defaultValue={rpc.signal_filter || ""}>
+            <option value="">Todos</option>
+            {Object.entries(states).map(([key, [, title]]) => (
+              <option key={key} value={key}>
+                {title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button>Buscar</button>
+        <Link href="/">Limpiar filtros</Link>
+      </form>
+      {filters.invalid && (
+        <p role="alert">
+          Revisa el intervalo de precios. El mínimo debe ser menor o igual al
+          máximo.
+        </p>
+      )}
+      <a className="skip" href="#resultados">
+        Omitir mapa
+      </a>
+      <div
+        ref={ref}
+        role="region"
+        className="map"
+        aria-label="Mapa de reportes en CDMX"
+      />
+      {signed && flags.publishing ? (
         <details open={coords.length > 0}>
           <summary>＋ Reportar un letrero</summary>
           {fields()}
         </details>
       ) : (
-        <p>Para reportar o votar necesitas una cuenta de Google.</p>
+        <p>
+          {signed
+            ? "Publicación pausada."
+            : "Para colaborar necesitas una cuenta de Google habilitada."}
+        </p>
       )}
-      <h2>{rows.length} reportes visibles</h2>
+      <h2 id="resultados" tabIndex={-1} aria-live="polite">
+        {rows.length} reportes visibles · {zones[zone][0]}
+      </h2>
+      {!rows.length && !filters.invalid && (
+        <p>
+          Sin resultados en esta página. Prueba otra zona o amplía el
+          presupuesto.
+        </p>
+      )}
+      <nav aria-label="Páginas de resultados">
+        {rpc.page_index > 0 && <a href={link(rpc.page_index - 1)}>Anterior</a>}
+        {results.length > 50 && (
+          <a href={link(rpc.page_index + 1)}>Siguiente</a>
+        )}
+      </nav>
       {rows.map((r) => (
         <article tabIndex={-1} key={r.id} id={r.id}>
           <strong style={{ color: states[r.state][0] }}>
@@ -132,12 +262,15 @@ export default function Atlas({
           </p>
           {signed &&
             (r.owned ? (
-              <details>
-                <summary>Editar</summary>
-                {fields(r)}
-              </details>
+              flags.publishing && (
+                <details>
+                  <summary>Editar</summary>
+                  {fields(r)}
+                </details>
+              )
             ) : (
               <form action={submit}>
+                <input type="hidden" name="back" value={back.toString()} />
                 <input type="hidden" name="action" value="vote" />
                 <input type="hidden" name="target" value={r.id} />
                 {Object.entries({
@@ -145,17 +278,27 @@ export default function Atlas({
                   possible: "Posible fraude",
                   inactive: "Inactivo",
                   fraud: "Reportar fraude",
-                }).map(([k, label]) => (
-                  <button
-                    key={k}
-                    name="choice"
-                    value={r.mine === k ? "" : k}
-                    aria-pressed={r.mine === k}
-                  >
-                    {r.mine === k ? "Retirar · " : ""}
-                    {label}
-                  </button>
-                ))}
+                })
+                  .filter(
+                    ([k]) =>
+                      r.mine === k ||
+                      (k === "confirm"
+                        ? flags.confirmations
+                        : k === "inactive"
+                          ? flags.inactivity
+                          : true),
+                  )
+                  .map(([k, label]) => (
+                    <button
+                      key={k}
+                      name="choice"
+                      value={r.mine === k ? "" : k}
+                      aria-pressed={r.mine === k}
+                    >
+                      {r.mine === k ? "Retirar · " : ""}
+                      {label}
+                    </button>
+                  ))}
               </form>
             ))}
         </article>

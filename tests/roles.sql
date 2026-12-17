@@ -1,6 +1,6 @@
 -- Run against the isolated Supabase CLI database only. No persistent fixtures.
 begin;
-insert into auth.users(id) select ('00000000-0000-4000-8000-00000000000'||i)::uuid from generate_series(1,4)i;
+insert into auth.users(id,created_at) select ('00000000-0000-4000-8000-00000000000'||i)::uuid,now()-interval '7 days' from generate_series(1,4)i;
 set local role anon;
 do $$begin
  perform * from public.rental_map(-100,18,-98,21);

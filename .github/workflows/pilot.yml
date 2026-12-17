@@ -1,0 +1,37 @@
+name: Se Renta · pruebas del piloto
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    if: github.repository == 'Jonhks/se-renta-app-web' && github.ref == 'refs/heads/dev/supabase-pilot'
+    runs-on: [self-hosted, linux, x64, se-renta-isolated]
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      APP_ONLY: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verificar herramientas del ejecutor efímero
+        run: |
+          node -e 'if (process.versions.node.split(".")[0] !== "24") process.exit(1)'
+          test -x /usr/bin/chromium
+          docker info >/dev/null
+      - name: Instalar y compilar
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build -- --webpack
+      - name: Probar con Supabase local
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/stack.sh
+          node scripts/local.mjs &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl -fsS --retry 20 --retry-delay 2 --retry-connrefused http://127.0.0.1:3001/ > /dev/null
+          bash scripts/check-pilot.sh --integration

@@ -1,27 +1,23 @@
 import { PGlite } from "@electric-sql/pglite";
 import { postgis } from "@electric-sql/pglite-postgis";
 import { migrate } from "../scripts/import.mjs";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 test("Copia local, verificación, idempotencia y rechazo de identidades no verificadas", async () => {
   const db = new PGlite({ extensions: { postgis } });
   await db.exec(`create role anon;create role authenticated;create schema auth;create schema storage;
-create table auth.users(id uuid primary key);create table storage.buckets(id text,name text,public boolean);
+create table auth.users(id uuid primary key,created_at timestamptz default now()-interval '7 days',raw_app_meta_data jsonb default '{}');create table storage.buckets(id text,name text,public boolean);
 create table auth.identities(user_id uuid, provider text, provider_id text,identity_data jsonb);
 insert into auth.identities select gen_random_uuid(),'google',id,'{"email_verified":true}'::jsonb from unnest(array['a','b']) id;
 insert into auth.users select user_id from auth.identities;
 create function auth.uid() returns uuid language sql as $$select null::uuid$$;`);
-  await db.exec(
-    await readFile("supabase/migrations/20261217000100_community.sql", "utf8"),
-  );
-  await db.exec(
-    await readFile("supabase/migrations/20261217000200_review.sql", "utf8"),
-  );
-  await db.exec(
-    await readFile("supabase/migrations/20261217000300_reopen.sql", "utf8"),
-  );
+  for (const file of (await readdir("supabase/migrations"))
+    .filter((f) => f.endsWith(".sql"))
+    .sort()) {
+    await db.exec(await readFile("supabase/migrations/" + file, "utf8"));
+  }
   const created = "2026-12-01T00:00:00Z";
   const copy = {
     users: ["a", "b"].map((google) => ({

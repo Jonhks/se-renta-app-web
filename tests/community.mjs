@@ -1,6 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { postgis } from "@electric-sql/pglite-postgis";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 import test from "node:test";
 test("Roles, vigencia, autoría, moderación, reputación y rollback", async () => {
@@ -10,19 +10,15 @@ test("Roles, vigencia, autoría, moderación, reputación y rollback", async () 
   await db.exec(`create role anon; create role authenticated;
 create schema auth; create schema storage;
 create table storage.buckets(id text,name text,public boolean);
-create table auth.users(id uuid primary key);
+create table auth.users(id uuid primary key,created_at timestamptz default now()-interval '7 days',raw_app_meta_data jsonb default '{}');
 insert into auth.users select gen_random_uuid() from generate_series(1,6);
 create function auth.uid() returns uuid language sql as $$select current_setting('test.uid',true)::uuid$$;
 create function auth.jwt() returns jsonb language sql as $$select current_setting('test.jwt',true)::jsonb$$;`);
-  await db.exec(
-    await readFile("supabase/migrations/20261217000100_community.sql", "utf8"),
-  );
-  await db.exec(
-    await readFile("supabase/migrations/20261217000200_review.sql", "utf8"),
-  );
-  await db.exec(
-    await readFile("supabase/migrations/20261217000300_reopen.sql", "utf8"),
-  );
+  for (const file of (await readdir("supabase/migrations"))
+    .filter((f) => f.endsWith(".sql"))
+    .sort()) {
+    await db.exec(await readFile("supabase/migrations/" + file, "utf8"));
+  }
   const users = (await sql("select id from auth.users")).map((r) => r.id);
   const login = async (i) =>
     db.exec(
@@ -113,5 +109,111 @@ create function auth.jwt() returns jsonb language sql as $$select current_settin
     "update community.rental_reports set created_at=now()-interval '15 days',expires_at=now()-interval '1 day'",
   );
   assert.deepEqual(await sql(map), []);
+  await login(4);
+  const panel = () => one("select pilot_admin()");
+  const adminData = await panel();
+  assert.equal(adminData.stats.revoked, 1);
+  assert.equal(adminData.stats.awards, 0);
+  const latest = adminData.versions[0].version;
+  await assert.rejects(
+    sql(`select change_policy('{"services":true}','Prueba',${latest})`),
+    /permitida/,
+  );
+  await assert.rejects(
+    sql(`select change_policy('{"calculator":true}','Prueba',${latest})`),
+    /permitida/,
+  );
+  await assert.rejects(
+    sql(`select change_policy('{"unknown":1}','Prueba',${latest})`),
+    /permitida/,
+  );
+  await assert.rejects(
+    sql(`select change_policy('{"witnesses":1}','Prueba',${latest})`),
+    /check constraint/,
+  );
+  const newVersion = await one(
+    `select change_policy('{"points":3,"hourly":8,"bronze":2,"silver":3,"daily":2}','Cambiar piloto',${latest})`,
+  );
+  await assert.rejects(
+    sql(`select change_policy('{}','Desactualizada',${latest})`),
+    /desactualizada/,
+  );
+  await sql(`select manage_community('restore','${users[3]}','Rehabilitar')`);
+  await login(3);
+  await assert.rejects(sql("select pilot_admin()"), /Acceso/);
+  await assert.rejects(
+    sql("select * from local_services.categories"),
+    /permission denied/,
+  );
+  await sql("select member_action('feedback','Observación de prueba')");
+  await sql("select member_action('alias','Vecino3')");
+  const report = await one(
+    "select save_rental(19.42,-99.14,8000,'Centro balcón')",
+  );
+  const support = async (i, r) => {
+    await login(i);
+    await sql(`select cast_signal('${r}','confirm')`);
+  };
+  const verify = async (r, ref) => {
+    await login(4);
+    await sql(`select review_rental('${r}','${ref}',true)`);
+  };
+  await support(0, report);
+  await support(1, report);
+  await verify(report, "reference-200");
+  const feedback = (await panel()).feedback[0].id;
+  await sql(`select manage_community('close','${feedback}','Atendido')`);
+  assert.equal((await panel()).stats.pending, 0);
+  await login(3);
+  const home = () => one("select community_home()");
+  assert.equal((await home()).member.score, 3);
+  assert.equal((await home()).member.awards.length, 2);
+  assert.equal((await home()).board[0].honor_alias, "Vecino3");
+  await assert.rejects(
+    sql(`select save_rental(null,null,20000,null,'${report}')`),
+    /denegada/,
+  );
+  const filter =
+    "select * from find_rentals(-99.2,19.4,-99,19.5,7000,9000,'green','CENTRO',0)";
+  assert.equal((await sql(filter)).length, 1);
+  assert.equal((await sql(filter.replace("9000", "7500"))).length, 0);
+  await login(4);
+  const revoke = `select manage_community('revoke','${report}','Nueva evidencia caso 332')`;
+  await sql(revoke);
+  await sql(revoke);
+  assert.equal((await panel()).stats.revoked, 2);
+  await assert.rejects(verify(report, "reference-201"), /corroboración/);
+  await login(3);
+  assert.equal((await home()).member.score, 0);
+  assert.equal((await home()).member.awards.length, 0);
+  assert.equal((await home()).board, null);
+  await sql("select member_action('seen')");
+  assert.ok((await home()).inbox.every((n) => n.seen));
+  const second = await one(create);
+  await assert.rejects(sql(create), /diario/);
+  await support(0, second);
+  await support(1, second);
+  await assert.rejects(verify(second, "reference-202"), /corroboración/);
+  // 0 backed 3. A confirmation by 3 for 0 must not count towards reputation.
+  await login(0);
+  const reciprocal = await one(create);
+  await support(3, reciprocal);
+  await support(2, reciprocal);
+  await assert.rejects(verify(reciprocal, "reference-203"), /corroboración/);
+  await sql(
+    `select manage_community('restrict','${users[1]}','Caso en revisión')`,
+  );
+  await login(1);
+  await assert.rejects(sql(create), /restringida/);
+  await login(4);
+  await sql(
+    `select change_policy('{}','Revertir cambios',${newVersion},${latest})`,
+  );
+  assert.equal((await panel()).versions[0].points, 1);
+  await sql("reset role");
+  assert.equal(
+    await one("select count(*)::int from local_services.categories"),
+    6,
+  );
   await db.close();
 });

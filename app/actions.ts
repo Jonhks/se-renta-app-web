@@ -1,5 +1,6 @@
 "use server";
 import { origin, pilot } from "@/lib/pilot";
+import { limits, switches } from "@/lib/policy";
 import { redirect } from "next/navigation";
 export async function login() {
   const db = await pilot();
@@ -23,47 +24,84 @@ export async function submit(form: FormData) {
   const num = (k: string) => (val(k) ? Number(val(k)) : null);
   const target = val("target") || null;
   const action = val("action");
+  const patch = Object.fromEntries([
+    ...Object.keys(limits).map((k) => [k, num(k)]),
+    ...Object.keys(switches).map((k) => [k, form.has(k)]),
+  ]);
+  if (
+    (action === "resolve" &&
+      !["restore", "uphold"].includes(val("decision"))) ||
+    (action === "review" && !["verify", "hide"].includes(val("decision")))
+  )
+    redirect("/?error=write");
   const result =
-    action === "appeal"
-      ? await db.rpc("appeal_rental", {
+    action === "manage"
+      ? await db.rpc("manage_community", {
+          operation: val("operation"),
           target,
-          explanation: val("explanation"),
+          reason: val("reason"),
         })
-      : action === "resolve"
-        ? await db.rpc("resolve_appeal", {
-            target,
-            allow_restore: val("decision") === "restore",
-            reference: val("evidence"),
+      : action === "member"
+        ? await db.rpc("member_action", {
+            operation: val("operation"),
+            content: val("content"),
           })
-        : action === "vote"
-          ? await db.rpc("cast_signal", {
+        : action === "appeal"
+          ? await db.rpc("appeal_rental", {
               target,
-              choice: val("choice") || null,
+              explanation: val("explanation"),
             })
-          : action === "review"
-            ? await db.rpc("review_rental", {
+          : action === "resolve"
+            ? await db.rpc("resolve_appeal", {
                 target,
-                evidence_ref: val("evidence"),
-                approve: val("decision") === "verify",
+                allow_restore: val("decision") === "restore",
+                reference: val("evidence"),
               })
-            : action === "config"
-              ? await db.rpc("configure_rentals", {
-                  d: num("days"),
-                  x: num("extended"),
-                  f: num("fraud"),
-                  i: num("inactive"),
-                  t: num("trusted"),
-                  reason: val("reason"),
-                  restore: num("restore"),
+            : action === "vote"
+              ? await db.rpc("cast_signal", {
+                  target,
+                  choice: val("choice") || null,
                 })
-              : action === "save"
-                ? await db.rpc("save_rental", {
+              : action === "review"
+                ? await db.rpc("review_rental", {
                     target,
-                    lat: num("lat"),
-                    lng: num("lng"),
-                    amount: num("price"),
-                    details: val("details") || null,
+                    evidence_ref: val("evidence"),
+                    approve: val("decision") === "verify",
                   })
-                : { error: true };
-  redirect(result.error ? "/?error=write" : "/?saved=1");
+                : action === "config"
+                  ? await db.rpc("change_policy", {
+                      patch,
+                      expected: num("version"),
+                      reason: val("reason"),
+                      restore: num("restore"),
+                    })
+                  : action === "save"
+                    ? await db.rpc("save_rental", {
+                        target,
+                        lat: num("lat"),
+                        lng: num("lng"),
+                        amount: num("price"),
+                        details: val("details") || null,
+                      })
+                    : { error: true };
+  const dest = new URL("/", origin);
+  const back = new URLSearchParams(val("back"));
+  for (const k of [
+    "page",
+    "zone",
+    "q",
+    "min",
+    "max",
+    "state",
+    "desk",
+    "lookup",
+  ]) {
+    const value = back.get(k);
+    if (value) dest.searchParams.set(k, value.slice(0, 80));
+  }
+  if (result.error) dest.searchParams.set("error", "write");
+  else dest.searchParams.set("saved", "1");
+  if (["manage", "resolve", "config", "review"].includes(action))
+    dest.hash = "admin";
+  redirect(dest.pathname + dest.search + dest.hash);
 }
