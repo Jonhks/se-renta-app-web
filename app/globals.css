@@ -1,101 +1,83 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 @import "leaflet/dist/leaflet.css";
-@import "tailwindcss";
-
-/* ── Light mode (default) ───────────────────────────────── */
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --header-bg: #ffffff;
-  --header-border: #e5e7eb;
+* {
+  box-sizing: border-box;
 }
-
-/* ── Dark mode (class-based, set by ThemeContext) ─────── */
-html.dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --header-bg: #111111;
-  --header-border: #27272a;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --animate-bounce: bounce 0.6s infinite;
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: "Inter", sans-serif;
-  font-weight: 400;
-  transition:
-    background 0.2s,
-    color 0.2s;
+  margin: 0;
+  background: #f5f5ef;
+  color: #16392f;
+  font: 16px/1.5 system-ui;
 }
-
-/* ── Se Renta Logo global styles ───────────────────────── */
-.se-renta-logo-wrapper {
+main {
+  max-width: 960px;
+  margin: auto;
+  padding: 18px;
+}
+header,
+form {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  text-decoration: none;
-  color: inherit;
 }
-
-.se-renta-logo-wrapper svg {
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
+header {
+  justify-content: space-between;
 }
-
-.se-renta-logo-text {
-  font-family: "Inter", sans-serif;
-  font-weight: 600;
-  font-size: 20px;
-  letter-spacing: -0.3px;
-  line-height: 1;
+header strong {
+  font-size: 24px;
 }
-
-/* Leaflet Popup overrides for SE RENTA */
-.leaflet-popup-content-wrapper {
-  padding: 0;
-  overflow: hidden;
-  border-radius: 12px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2) !important;
+h1 {
+  font-size: clamp(30px, 5vw, 54px);
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  margin-bottom: 12px;
 }
-
-.leaflet-popup-content {
-  margin: 14px 16px !important;
-  line-height: 1.4;
+.map {
+  height: 46vh;
+  border-radius: 24px;
+  isolation: isolate;
 }
-
-.leaflet-popup-tip-container {
-  width: 20px;
-  height: 10px;
+button,
+input,
+select,
+summary {
+  font: inherit;
+  border: 1px solid #8aa29b;
+  border-radius: 12px;
+  padding: 10px;
+  background: white;
+  max-width: 100%;
 }
-
-.leaflet-popup-close-button {
-  color: #999 !important;
-  margin-top: 4px;
-  margin-right: 4px;
+button,
+summary {
+  cursor: pointer;
+  color: #fff;
+  background: #124938;
 }
-
-.leaflet-popup-close-button:hover {
-  color: #333 !important;
+button[aria-pressed="true"] {
+  background: #f5dc80;
+  color: #123;
 }
-
-.leaflet-popup-content a {
-  color: white !important;
-  /* color: inherit !important; */
+article,
+section,
+details,
+footer {
+  padding: 18px;
+  background: white;
+  margin-top: 16px;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
 }
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+form {
+  margin: 12px 0;
 }
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+label,
+input {
+  display: block;
+}
+pre {
+  white-space: pre-wrap;
+}
+footer {
+  text-align: center;
 }
