@@ -1,5 +1,6 @@
 import "./globals.css";
 export const metadata = {
+  robots: { index: false, follow: false },
   title: "Se Renta · Piloto CDMX",
   description: "Mapa comunitario de letreros de renta",
 };

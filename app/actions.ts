@@ -1,10 +1,11 @@
 "use server";
+import { google } from "@/lib/runtime";
 import { origin, pilot } from "@/lib/pilot";
 import { limits, switches } from "@/lib/policy";
 import { redirect } from "next/navigation";
 export async function login() {
   const db = await pilot();
-  if (!db || !process.env.PILOT_GOOGLE_ENABLED) redirect("/?error=auth");
+  if (!db || !google) redirect("/?error=auth");
   const { data, error } = await db.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: origin + "/auth/callback" },

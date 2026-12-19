@@ -1,12 +1,14 @@
+import { endpoint, key, hosted, preview } from "./lib/runtime";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Refresh before streaming. Server Components have read-only cookies.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
-  const key = process.env.PILOT_PUBLISHABLE_KEY;
+  if (hosted && (!preview || !key))
+    return new NextResponse(null, { status: 404 });
   if (!key) return response;
-  const db = createServerClient("http://127.0.0.1:54321", key, {
+  const db = createServerClient(endpoint, key, {
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll(changes, headers) {
@@ -22,4 +24,4 @@ export async function proxy(request: NextRequest) {
   await db.auth.getClaims();
   return response;
 }
-export const config = { matcher: ["/"] };
+export const config = { matcher: ["/", "/auth/callback"] };

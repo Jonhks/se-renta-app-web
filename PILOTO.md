@@ -1,4 +1,5 @@
 # Se Renta 2.0 · Entorno aislado
+**Fase 3.** Para el destino privado seguir [cloud/README.md](cloud/README.md). No ejecutar el ensayo histórico ni conectar Firebase. La guía local de fases anteriores solo aplica al entorno aislado. Las reglas adicionales de invitación se prueban con scripts/test-private.sh y se instalan únicamente con el lote completo.
 
 La rama dev/supabase-pilot conserva las pantallas originales en legacy y el SDK Firebase para reversión. La ruta nueva no inicializa Firebase. No conectar a producción, publicar ni cambiar DNS. La base de la app es 0e90606. De a331edc se recuperaron VoteButtons y communityConfig. El control efectivo del piloto está en la migración SQL.
 

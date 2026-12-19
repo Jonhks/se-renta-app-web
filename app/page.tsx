@@ -1,4 +1,6 @@
+import { hosted } from "@/lib/runtime";
 import { MyRequests } from "./requests";
+import { google } from "@/lib/runtime";
 import Panel from "./panel";
 import CommunityBox from "./community";
 import { search, type Query } from "@/lib/policy";
@@ -18,12 +20,20 @@ export default async function Home({
   );
   const filters = search(query);
   const db = await pilot(true);
-  const [map, profile, session] = await Promise.all([
-    db?.rpc("find_rentals", filters.rpc),
-    db?.rpc("community_home"),
+  const [localMap, localProfile, session] = await Promise.all([
+    hosted ? null : db?.rpc("find_rentals", filters.rpc),
+    hosted ? null : db?.rpc("community_home"),
     db?.auth.getUser(),
   ]);
   const user = session?.data.user;
+  const invited = !hosted || user?.app_metadata.pilot === true;
+  const [map, profile] =
+    hosted && invited
+      ? await Promise.all([
+          db?.rpc("find_rentals", filters.rpc),
+          db?.rpc("community_home"),
+        ])
+      : [localMap, localProfile];
   const info = profile?.data;
   const desk = Math.max(0, Math.min(100000, parseInt(query.desk, 10) || 0));
   const term = (query.lookup || "").slice(0, 80);
@@ -45,13 +55,13 @@ export default async function Home({
       </a>
       <header>
         <strong>⌂ Se Renta</strong>
-        <span>CDMX · Piloto local</span>
+        <span>CDMX · Piloto privado</span>
         {admin && <a href="#admin">Administrar</a>}
         {user ? (
           <form action={logout}>
             <button>Salir</button>
           </form>
-        ) : process.env.PILOT_GOOGLE_ENABLED && db ? (
+        ) : google && db ? (
           <form action={login}>
             <button>Entrar con Google</button>
           </form>
@@ -63,6 +73,11 @@ export default async function Home({
       <p>
         Ubicaciones aproximadas. Confirma los datos en persona y evita
         anticipos.
+      </p>
+      <p>
+        <strong>
+          Entorno de prueba · Los reportes simulados no son ofertas reales.
+        </strong>
       </p>
       {query.error && (
         <p role="alert">
@@ -82,8 +97,14 @@ export default async function Home({
       {inbox?.error && (
         <p role="alert">No se pudieron cargar tus solicitudes.</p>
       )}
-      {!map || map.error || !info ? (
-        <p role="alert">Mapa sin conexión a Supabase local.</p>
+      {!invited ? (
+        <p role="status">
+          Acceso solo por invitación. Inicia sesión con la cuenta autorizada.
+        </p>
+      ) : !map || map.error || !info ? (
+        <p role="alert">
+          No pudimos cargar el mapa. Comprueba tu conexión e inténtalo de nuevo.
+        </p>
       ) : (
         <Atlas
           protectedIds={items?.protected_reports ?? []}
