@@ -34,56 +34,72 @@ export async function submit(form: FormData) {
     (action === "review" && !["verify", "hide"].includes(val("decision")))
   )
     redirect("/?error=write");
+  if (action === "decide" && !["accept", "reject"].includes(val("decision")))
+    redirect("/?error=write");
   const result =
-    action === "manage"
-      ? await db.rpc("manage_community", {
-          operation: val("operation"),
+    action === "request"
+      ? await db.rpc("request_review", {
+          kind: val("kind"),
           target,
-          reason: val("reason"),
+          context_text: val("explanation"),
+          amount: num("price"),
+          details: val("details") || null,
         })
-      : action === "member"
-        ? await db.rpc("member_action", {
-            operation: val("operation"),
-            content: val("content"),
+      : action === "decide"
+        ? await db.rpc("decide_review", {
+            ticket: target,
+            approve: val("decision") === "accept",
+            reference_text: val("evidence"),
           })
-        : action === "appeal"
-          ? await db.rpc("appeal_rental", {
+        : action === "manage"
+          ? await db.rpc("manage_community", {
+              operation: val("operation"),
               target,
-              explanation: val("explanation"),
+              reason: val("reason"),
             })
-          : action === "resolve"
-            ? await db.rpc("resolve_appeal", {
-                target,
-                allow_restore: val("decision") === "restore",
-                reference: val("evidence"),
+          : action === "member"
+            ? await db.rpc("member_action", {
+                operation: val("operation"),
+                content: val("content"),
               })
-            : action === "vote"
-              ? await db.rpc("cast_signal", {
+            : action === "appeal"
+              ? await db.rpc("appeal_rental", {
                   target,
-                  choice: val("choice") || null,
+                  explanation: val("explanation"),
                 })
-              : action === "review"
-                ? await db.rpc("review_rental", {
+              : action === "resolve"
+                ? await db.rpc("resolve_appeal", {
                     target,
-                    evidence_ref: val("evidence"),
-                    approve: val("decision") === "verify",
+                    allow_restore: val("decision") === "restore",
+                    reference: val("evidence"),
                   })
-                : action === "config"
-                  ? await db.rpc("change_policy", {
-                      patch,
-                      expected: num("version"),
-                      reason: val("reason"),
-                      restore: num("restore"),
+                : action === "vote"
+                  ? await db.rpc("cast_signal", {
+                      target,
+                      choice: val("choice") || null,
                     })
-                  : action === "save"
-                    ? await db.rpc("save_rental", {
+                  : action === "review"
+                    ? await db.rpc("review_rental", {
                         target,
-                        lat: num("lat"),
-                        lng: num("lng"),
-                        amount: num("price"),
-                        details: val("details") || null,
+                        evidence_ref: val("evidence"),
+                        approve: val("decision") === "verify",
                       })
-                    : { error: true };
+                    : action === "config"
+                      ? await db.rpc("change_policy", {
+                          patch,
+                          expected: num("version"),
+                          reason: val("reason"),
+                          restore: num("restore"),
+                        })
+                      : action === "save"
+                        ? await db.rpc("save_rental", {
+                            target,
+                            lat: num("lat"),
+                            lng: num("lng"),
+                            amount: num("price"),
+                            details: val("details") || null,
+                          })
+                        : { error: true };
   const dest = new URL("/", origin);
   const back = new URLSearchParams(val("back"));
   for (const k of [
@@ -101,7 +117,7 @@ export async function submit(form: FormData) {
   }
   if (result.error) dest.searchParams.set("error", "write");
   else dest.searchParams.set("saved", "1");
-  if (["manage", "resolve", "config", "review"].includes(action))
+  if (["decide", "manage", "resolve", "config", "review"].includes(action))
     dest.hash = "admin";
   redirect(dest.pathname + dest.search + dest.hash);
 }

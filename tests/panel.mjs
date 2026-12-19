@@ -82,6 +82,16 @@ const markup = renderToStaticMarkup(
     createElement(CommunityBox.default ?? CommunityBox, { info, signed: true }),
     createElement(Panel.default ?? Panel, {
       admin,
+      queue: [
+        {
+          id,
+          category: "credit",
+          requester: id,
+          report: id,
+          explanation: "Nueva revisión",
+          opened_at: "2026-12-19",
+        },
+      ],
       page: 0,
       term: "",
       appeals: [

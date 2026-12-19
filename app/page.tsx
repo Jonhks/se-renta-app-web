@@ -1,3 +1,4 @@
+import { MyRequests } from "./requests";
 import Panel from "./panel";
 import CommunityBox from "./community";
 import { search, type Query } from "@/lib/policy";
@@ -31,7 +32,11 @@ export default async function Home({
       ? (await db?.rpc("pilot_admin", { page_index: desk, search_term: term }))
           ?.data
       : null;
-  const cases = user ? (await db?.rpc("my_reviews"))?.data : null;
+  const [casesReply, inbox] = user
+    ? await Promise.all([db?.rpc("my_reviews"), db?.rpc("review_inbox")])
+    : [];
+  const cases = casesReply?.data;
+  const items = inbox?.data;
   const appeals = admin ? (await db?.rpc("open_appeals"))?.data : null;
   return (
     <main>
@@ -70,13 +75,18 @@ export default async function Home({
       {info && <CommunityBox info={info} signed={!!user && !info.restricted} />}
       {info?.restricted && (
         <p role="status">
-          Tu cuenta tiene restricciones. Solo puedes consultar.
+          Tu cuenta tiene restricciones. Consulta el estado de tus solicitudes.
         </p>
+      )}
+      {items && <MyRequests items={items} />}
+      {inbox?.error && (
+        <p role="alert">No se pudieron cargar tus solicitudes.</p>
       )}
       {!map || map.error || !info ? (
         <p role="alert">Mapa sin conexión a Supabase local.</p>
       ) : (
         <Atlas
+          protectedIds={items?.protected_reports ?? []}
           rows={filters.invalid ? [] : map.data}
           signed={!!user && !info.restricted}
           filters={filters}
@@ -114,7 +124,13 @@ export default async function Home({
         ),
       )}
       {admin && (
-        <Panel admin={admin} appeals={appeals} page={desk} term={term} />
+        <Panel
+          queue={items?.queue ?? []}
+          admin={admin}
+          appeals={appeals}
+          page={desk}
+          term={term}
+        />
       )}
       <footer>La reputación se gana, no se compra.</footer>
     </main>

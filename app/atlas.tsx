@@ -23,11 +23,13 @@ type Row = {
 };
 export default function Atlas({
   rows: results,
+  protectedIds,
   filters,
   flags,
   signed,
 }: {
   rows: Row[];
+  protectedIds: string[];
   filters: ReturnType<typeof search>;
   flags: { publishing: boolean; confirmations: boolean; inactivity: boolean };
   signed: boolean;
@@ -95,10 +97,15 @@ export default function Atlas({
     };
   }, [results, signed, flags.publishing, rpc.e, rpc.w, rpc.n, rpc.s]);
   function fields(r?: Row) {
+    const review = !!r && protectedIds.includes(r.id);
     return (
       <form action={submit}>
         <input type="hidden" name="back" value={back.toString()} />
-        <input type="hidden" name="action" value="save" />
+        <input
+          type="hidden"
+          name="action"
+          value={review ? "request" : "save"}
+        />
         <input type="hidden" name="target" value={r?.id || ""} />
         {!r && (
           <>
@@ -137,7 +144,26 @@ export default function Atlas({
             defaultValue={r?.description || ""}
           />
         </label>
-        <button>Guardar reporte</button>
+        {review && (
+          <>
+            <input type="hidden" name="kind" value="correction" />
+            <p>
+              La ficha tiene evidencia. Moderación revisará el cambio. Si se
+              acepta, se conservará la fecha de vencimiento y se pedirán nuevas
+              señales.
+            </p>
+            <label>
+              Motivo de la corrección
+              <textarea
+                name="explanation"
+                required
+                minLength={10}
+                maxLength={500}
+              />
+            </label>
+          </>
+        )}
+        <button>{review ? "Solicitar corrección" : "Guardar reporte"}</button>
       </form>
     );
   }

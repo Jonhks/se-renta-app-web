@@ -48,3 +48,16 @@ El panel aparece al iniciar sesión con rol admin de servidor. Usa el buscador c
 Con Node 24 y dependencias instaladas, ejecutar `bash scripts/check-pilot.sh` para lint del piloto, tipos y suites PGlite. Para la batería completa, iniciar la pila y los dos servidores descritos arriba y usar `bash scripts/check-pilot.sh --integration`. Se prueban permisos y evidencia con transacciones revertidas, 2.000 reportes sintéticos, dos escritores y un observador, interfaz pública y panel con datos simulados. Las secuencias de PostgreSQL pueden avanzar durante un rollback. Usar exclusivamente la instancia aislada. La prueba de Chromium requiere /usr/bin/chromium. No hay sesión OAuth real en las pruebas.
 
 Los archivos .github/workflows/pilot.yml de ambos repositorios solo admiten invocación explícita o reutilización. Exigen la rama dev/supabase-pilot, permisos de lectura y un ejecutor efímero privado con etiqueta se-renta-isolated, Linux x64, Node 24, Docker sin datos previos y Chromium. No usar un ejecutor persistente con acceso a secretos o producción. El flujo de app usa APP_ONLY=1 y omite la landing del otro repositorio. En local se comprueban ambas. GitHub requiere el workflow en la rama predeterminada para habilitar el despacho manual. No fusionar el piloto para habilitar CI.
+
+### Revisión de casos y correcciones · 19 de diciembre
+
+La migración 20261219000100 separa cuatro decisiones. Las resoluciones de un trámite no sustituyen a las demás.
+
+| Trámite | Quién solicita | Condiciones de resolución |
+| --- | --- | --- |
+| Visibilidad de vivienda | Autor de una ficha retirada o en revisión | Moderación independiente. Restituir la ficha no devuelve puntos. |
+| Reconocimiento retirado | Autor, una vez por retiro | Quien revisa no puede ser autor, votante, responsable de la aprobación original ni de la revocación. Se revalidan señales actuales, testigos originales, estado del reporte y cuentas. El saldo se deriva del último evento del historial. |
+| Restricción o suspensión | Titular con sesión de Google y registro de la medida | La solicitud sigue disponible bajo suspensión. Solo se admite una por medida. Una persona distinta de quien la impuso puede aceptarla. Recuperar acceso no repone puntos. |
+| Corrección | Autor de un reporte vigente y con evidencia previa | Los positivos no se transfieren. Tras la aceptación se archiva la versión anterior sin borrar sus datos y se abre otra con la misma ubicación y vencimiento. Si hay alertas de riesgo, inactividad o apelación pública pendiente, debe resolverse primero. Una misma propiedad no puede acumular reconocimientos por sus correcciones. |
+
+En el panel, abrir Solicitudes de revisión. El equipo ve hasta 100 pendientes por antigüedad. Cada persona ve hasta 50 solicitudes propias. No compartir las referencias privadas con otras personas. Las resoluciones no son reintentables una vez cerradas. Si las cuentas tienen medidas históricas sin registro de auditoría, revisar manualmente antes de abrir el piloto. La recuperación de una cuenta de Google inaccesible requiere un canal externo. Para separación completa de responsabilidades preparar al menos tres revisores distintos, además de los votantes de prueba.

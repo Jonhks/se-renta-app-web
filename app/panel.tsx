@@ -1,3 +1,4 @@
+import { PendingRequests, type Pending } from "./requests";
 import { limits, switches } from "@/lib/policy";
 import Link from "next/link";
 import { submit } from "./actions";
@@ -66,11 +67,13 @@ const status: Record<string, string> = {
 export default function Panel({
   admin,
   appeals,
+  queue = [],
   page,
   term,
 }: {
   admin: Data;
   appeals: Case[];
+  queue?: Pending[];
   page: number;
   term: string;
 }) {
@@ -103,6 +106,7 @@ export default function Panel({
   return (
     <section id="admin">
       <h2>Moderación y reglas</h2>
+      <PendingRequests queue={queue} back={back} />
       <dl className="metrics">
         {Object.entries(labels).map(([k, label]) => (
           <div key={k}>
