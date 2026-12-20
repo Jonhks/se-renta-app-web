@@ -38,8 +38,15 @@ try {
     await page.route("https://**/*", (route) => route.abort());
     if (!process.env.APP_ONLY) {
       await page.goto("http://127.0.0.1:3002");
-      await page.getByRole("link", { name: /Cómo participar/ }).click();
-      assert.equal(new URL(page.url()).hash, "#pasos");
+      await page.getByRole("link", { name: /Ver cómo funciona/ }).click();
+      assert.equal(new URL(page.url()).hash, "#demo");
+      await page.getByRole("button", { name: /Crea tu aviso/ }).click();
+      await page.getByRole("button", { name: /Marcar punto de ejemplo/ }).click();
+      await page.getByLabel(/Precio mensual/).fill("9200");
+      await page.getByRole("button", { name: "Publicar aviso simulado" }).click();
+      assert.ok(await page.getByText(/9,200/).isVisible());
+      await page.getByRole("button", { name: /Valida otro aviso/ }).click();
+      assert.ok(await page.getByText("Posible riesgo", {exact:true}).isVisible());
       await page.getByText("Antes de firmar", { exact: true }).click();
       assert.ok(await page.getByText(/Visita la vivienda/).isVisible());
       await noOverflow(page);

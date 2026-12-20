@@ -225,3 +225,8 @@ a { color:var(--forest); }
 .invite-card h2 { margin:0 0 10px; font-size:24px; }
 .invite-card p { max-width:65ch; margin-bottom:0; color:#49645b; }
 @media(max-width:540px) { main { padding:14px; } header { gap:8px 12px; } header strong { font-size:24px; } .invite-card { padding:18px; } }
+
+.pwa-tools { max-width:1100px; margin:0 auto 24px; padding:0 clamp(16px,3vw,32px); }
+.pwa-tools h2 { font-size:20px; }
+.pwa-tools details { margin-top:10px; }
+.pwa-tools [role=status]:empty { display:none; }
