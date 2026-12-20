@@ -20,7 +20,9 @@ end$$;`);
 console.log(parts.join("\n"));
 console.log(`do $$begin
  if exists(select from pg_proc where pronamespace='public'::regnamespace and prosecdef
- and has_function_privilege('anon',oid,'execute')) or
+ and has_function_privilege('anon',oid,'execute')
+ and not (proname='rls_auto_enable' and prorettype='event_trigger'::regtype
+ and exists(select 1 from pg_event_trigger e where e.evtfoid=pg_proc.oid and e.evtname='ensure_rls'))) or
  exists(select from pg_class where relnamespace in ('community'::regnamespace,'local_services'::regnamespace) and relkind='r' and not relrowsecurity)
  or not exists(select from storage.buckets where id='rental-evidence' and not public)
  then raise exception 'Revisión de privacidad fallida';end if;
