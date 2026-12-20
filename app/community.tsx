@@ -28,7 +28,7 @@ export default function CommunityBox({
   return (
     <>
       {signed && (
-        <details>
+        <details id="mi-comunidad">
           <summary>
             Mi comunidad · {member?.score ?? 0} puntos ·{" "}
             {info.inbox?.filter((n) => !n.seen).length ?? 0} avisos nuevos

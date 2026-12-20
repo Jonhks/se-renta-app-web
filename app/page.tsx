@@ -99,7 +99,7 @@ export default async function Home({
       {!invited ? (
         <section className="invite-card" aria-labelledby="invite-title">
           <h2 id="invite-title">Acceso solo por invitación</h2>
-          <p role="status">{google ? "Inicia sesión con la cuenta autorizada." : "Estamos preparando el inicio de sesión del piloto. El mapa se habilitará para cuentas invitadas."}</p>
+          <p id="crear-aviso" role="status">{google ? "Inicia sesión con la cuenta autorizada." : "Estamos preparando el inicio de sesión del piloto. El mapa se habilitará para cuentas invitadas."}</p>
         </section>
       ) : !map || map.error || !info ? (
         <p role="alert">

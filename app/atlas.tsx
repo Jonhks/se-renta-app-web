@@ -52,6 +52,12 @@ export default function Atlas({
   const [coords, locate] = useState<number[]>([]);
   const rows = results.slice(0, 50);
   useEffect(() => {
+    if (window.location.hash === "#crear-aviso") {
+      const form = document.getElementById("crear-aviso");
+      if (form instanceof HTMLDetailsElement) form.open = true;
+    }
+  }, []);
+  useEffect(() => {
     let disposed = false;
     let map: import("leaflet").Map | undefined;
     import("leaflet").then((L) => {
@@ -245,12 +251,12 @@ export default function Atlas({
         aria-label="Mapa de reportes en CDMX"
       />
       {signed && flags.publishing ? (
-        <details open={coords.length > 0}>
-          <summary>＋ Reportar un letrero</summary>
+        <details id="crear-aviso" open={coords.length > 0}>
+          <summary>＋ Crear un aviso · Reportar un letrero</summary>
           {fields()}
         </details>
       ) : (
-        <p>
+        <p id="crear-aviso">
           {signed
             ? "Publicación pausada."
             : "Para colaborar necesitas una cuenta de Google habilitada."}
