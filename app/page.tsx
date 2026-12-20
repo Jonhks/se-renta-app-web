@@ -66,7 +66,7 @@ export default async function Home({
             <button>Entrar con Google</button>
           </form>
         ) : (
-          <span>Solo consulta</span>
+          <span>{hosted ? "Acceso en preparación" : "Solo consulta"}</span>
         )}
       </header>
       <h1>Rentas vistas por vecinos</h1>
@@ -74,7 +74,7 @@ export default async function Home({
         Ubicaciones aproximadas. Confirma los datos en persona y evita
         anticipos.
       </p>
-      <p>
+      <p className="pilot-notice">
         <strong>
           Entorno de prueba · Los reportes simulados no son ofertas reales.
         </strong>
@@ -98,9 +98,10 @@ export default async function Home({
         <p role="alert">No se pudieron cargar tus solicitudes.</p>
       )}
       {!invited ? (
-        <p role="status">
-          Acceso solo por invitación. Inicia sesión con la cuenta autorizada.
-        </p>
+        <section className="invite-card" aria-labelledby="invite-title">
+          <h2 id="invite-title">Acceso solo por invitación</h2>
+          <p role="status">{google ? "Inicia sesión con la cuenta autorizada." : "Estamos preparando el inicio de sesión del piloto. El mapa se habilitará para cuentas invitadas."}</p>
+        </section>
       ) : !map || map.error || !info ? (
         <p role="alert">
           No pudimos cargar el mapa. Comprueba tu conexión e inténtalo de nuevo.
