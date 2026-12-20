@@ -69,10 +69,9 @@ export default async function Home({
           <span>{hosted ? "Acceso en preparación" : "Solo consulta"}</span>
         )}
       </header>
-      <h1>Rentas vistas por vecinos</h1>
+      <h1>Verifica antes de rentar.</h1>
       <p>
-        Ubicaciones aproximadas. Confirma los datos en persona y evita
-        anticipos.
+        De la comunidad, para la comunidad. Comparte observaciones y señales de riesgo para ayudar a prevenir fraudes. Las ubicaciones son aproximadas: confirma los datos en persona antes de entregar dinero.
       </p>
       <p className="pilot-notice">
         <strong>
@@ -154,7 +153,7 @@ export default async function Home({
           term={term}
         />
       )}
-      <footer>La reputación se gana, no se compra.</footer>
+      <footer>De la comunidad, para la comunidad. La reputación se gana, no se compra.</footer>
     </main>
   );
 }

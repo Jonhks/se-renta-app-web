@@ -2,7 +2,7 @@ import "./globals.css";
 export const metadata = {
   robots: { index: false, follow: false },
   title: "Se Renta · Piloto CDMX",
-  description: "Mapa comunitario de letreros de renta",
+  description: "Prevención comunitaria de fraudes de renta. De la comunidad, para la comunidad.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
