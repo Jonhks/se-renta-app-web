@@ -30,6 +30,12 @@ try {
       );
       console.log(device, footer.slice(-60));
     }
+    // External tiles are intentionally blocked here: verify our own fallback
+    // without hitting the volunteer OSM service during automated tests.
+    await page.locator('.leaflet-tile[referrerpolicy="strict-origin"]').first().waitFor({state:"attached"});
+    await page.getByText("El mapa base no está disponible por ahora.", {exact:false}).waitFor();
+    await page.getByText("8 reportes visibles", {exact:false}).waitFor();
+    assert.equal(await page.locator("#crear-aviso").count(), 1);
     const form = page.locator("#crear-aviso");
     await form.locator("input").fill("9900");
     await form.getByText("Crear aviso simulado").click();
@@ -39,6 +45,11 @@ try {
     await form.getByText(/9,700/).waitFor();
     await form.getByText("Posible riesgo", { exact: true }).click();
     await form.getByText(/Señal simulada/).waitFor();
+    await page.getByRole("searchbox", {name:"Palabras del letrero"}).fill("anticipo");
+    await page.getByRole("button", {name:"Buscar", exact:true}).click();
+    await page.getByText("1 reportes visibles", {exact:false}).waitFor();
+    await page.getByRole("link", {name:"Limpiar filtros"}).click();
+    await page.getByText("8 reportes visibles", {exact:false}).waitFor();
     assert.equal((await page.request.post(app)).status(), 404);
     assert.equal(
       (await page.request.get(app + "/auth/callback")).status(),
