@@ -102,11 +102,11 @@ export default function Demo({
             />
           </label>
           {posted ? (
-            <button type="button" onClick={() => post(false)}>
+            <button key="edit" type="button" onClick={() => post(false)}>
               Editar ejemplo
             </button>
           ) : (
-            <button>Crear aviso simulado</button>
+            <button key="create">Crear aviso simulado</button>
           )}
         </form>
         {posted && (
