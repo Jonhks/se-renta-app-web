@@ -230,3 +230,4 @@ a { color:var(--forest); }
 .pwa-tools h2 { font-size:20px; }
 .pwa-tools details { margin-top:10px; }
 .pwa-tools [role=status]:empty { display:none; }
+.signals{display:flex;flex-wrap:wrap;gap:8px}#crear-aviso{scroll-margin-top:24px}

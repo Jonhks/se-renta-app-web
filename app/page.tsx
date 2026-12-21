@@ -1,4 +1,5 @@
-import { hosted } from "@/lib/runtime";
+import Demo from "./demo";
+import { hosted,publicDemo } from "@/lib/runtime";
 import { MyRequests } from "./requests";
 import { google } from "@/lib/runtime";
 import Panel from "./panel";
@@ -55,9 +56,9 @@ export default async function Home({
       </a>
       <header>
         <strong>⌂ Se Renta</strong>
-        <span>CDMX · Piloto privado</span>
+        <span>CDMX · {publicDemo?"Demostración":"Piloto privado"}</span>
         {admin && <a href="#admin">Administrar</a>}
-        {user ? (
+        {publicDemo ? <a href="#crear-aviso">Probar aviso</a> : user ? (
           <form action={logout}>
             <button>Salir</button>
           </form>
@@ -96,7 +97,7 @@ export default async function Home({
       {inbox?.error && (
         <p role="alert">No se pudieron cargar tus solicitudes.</p>
       )}
-      {!invited ? (
+      {publicDemo ? <Demo filters={filters} today={new Date().getTime()}/> : !invited ? (
         <section className="invite-card" aria-labelledby="invite-title">
           <h2 id="invite-title">Acceso solo por invitación</h2>
           <p id="crear-aviso" role="status">{google ? "Inicia sesión con la cuenta autorizada." : "Estamos preparando el inicio de sesión del piloto. El mapa se habilitará para cuentas invitadas."}</p>
@@ -153,7 +154,7 @@ export default async function Home({
           term={term}
         />
       )}
-      <footer>De la comunidad, para la comunidad. La reputación se gana, no se compra.</footer>
+      <footer><a href={process.env.NEXT_PUBLIC_LANDING_URL || "https://se-renta-landing.vercel.app"}>Conoce Se Renta</a> · De la comunidad, para la comunidad. La reputación se gana, no se compra.</footer>
     </main>
   );
 }

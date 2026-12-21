@@ -1,10 +1,15 @@
-import { endpoint, key, hosted, preview } from "./lib/runtime";
+import { endpoint, key, hosted, preview, publicDemo } from "./lib/runtime";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Refresh before streaming. Server Components have read-only cookies.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  if (publicDemo)
+    return request.nextUrl.pathname === "/" &&
+      ["GET", "HEAD"].includes(request.method)
+      ? response
+      : new NextResponse(null, { status: 404 });
   if (hosted && (!preview || !key))
     return new NextResponse(null, { status: 404 });
   if (!key) return response;

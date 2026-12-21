@@ -1,9 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { endpoint, key } from "./runtime";
+import { endpoint, key, publicDemo } from "./runtime";
 export { origin } from "./runtime";
 export async function pilot(readonly = false) {
-  if (!key) return null;
+  if (publicDemo || !key) return null;
   const jar = await cookies();
   return createServerClient(endpoint, key, {
     cookies: {

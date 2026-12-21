@@ -13,3 +13,6 @@ export const origin =
 export const key =
   !hosted || preview ? process.env.PILOT_PUBLISHABLE_KEY : undefined;
 export const google = process.env.PILOT_GOOGLE_ENABLED === "1";
+export const publicDemo =
+  process.env.VERCEL_ENV === "production" ||
+  (!hosted && process.env.PUBLIC_DEMO === "1");
