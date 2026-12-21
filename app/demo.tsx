@@ -41,9 +41,6 @@ export default function Demo({
   filters: ReturnType<typeof search>;
   today: number;
 }) {
-  const [price, setPrice] = useState(8500);
-  const [posted, post] = useState(false);
-  const [vote, choose] = useState("");
   const f = filters.rpc;
   const date = (days: number) =>
     new Date(today + days * 86400000).toISOString();
@@ -77,66 +74,7 @@ export default function Demo({
     );
   return (
     <>
-      <section id="crear-aviso">
-        <h2>Practica con un aviso ficticio</h2>
-        <p>
-          Solo en esta página. No guardamos datos ni otorgamos puntos. Las
-          alertas comunitarias no demuestran fraude.
-        </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            post(true);
-          }}
-        >
-          <label>
-            Precio simulado en MXN
-            <input
-              type="number"
-              required
-              min={1}
-              max={10000000}
-              value={price || ""}
-              onChange={(e) => setPrice(Number(e.target.value))}
-              disabled={posted}
-            />
-          </label>
-          {posted ? (
-            <button key="edit" type="button" onClick={() => post(false)}>
-              Editar ejemplo
-            </button>
-          ) : (
-            <button key="create">Crear aviso simulado</button>
-          )}
-        </form>
-        {posted && (
-          <p role="status">
-            Roma · ${price.toLocaleString("es-MX")} MXN · Sin consenso ·
-            Vigencia de ejemplo de 14 días.
-          </p>
-        )}
-        <h3>Valida otro aviso</h3>
-        <p>
-          Un letrero en Centro pide pagar antes de visitar. ¿Qué señal
-          compartirías?
-        </p>
-        <div className="signals">
-          {["Sigue disponible", "Posible riesgo", "Inactivo"].map((v) => (
-            <button
-              key={v}
-              aria-pressed={vote === v}
-              onClick={() => choose(vote === v ? "" : v)}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-        <p role="status">
-          {vote
-            ? "Señal simulada · " + vote + ". Pulsa de nuevo para retirarla."
-            : "Sin señal. Verifica antes de entregar dinero."}
-        </p>
-      </section>
+      <Practice />
       <Atlas
         rows={rows}
         filters={filters}
@@ -145,5 +83,73 @@ export default function Demo({
         flags={{ publishing: false, confirmations: false, inactivity: false }}
       />
     </>
+  );
+}
+
+function Practice() {
+  const [price, setPrice] = useState(8500);
+  const [posted, post] = useState(false);
+  const [vote, choose] = useState("");
+  return (
+    <section id="crear-aviso">
+      <h2>Practica con un aviso ficticio</h2>
+      <p>
+        Solo en esta página. No guardamos datos ni otorgamos puntos. Las alertas
+        comunitarias no demuestran fraude.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          post(true);
+        }}
+      >
+        <label>
+          Precio simulado en MXN
+          <input
+            type="number"
+            required
+            min={1}
+            max={10000000}
+            value={price || ""}
+            onChange={(e) => setPrice(Number(e.target.value))}
+            disabled={posted}
+          />
+        </label>
+        {posted ? (
+          <button key="edit" type="button" onClick={() => post(false)}>
+            Editar ejemplo
+          </button>
+        ) : (
+          <button key="create">Crear aviso simulado</button>
+        )}
+      </form>
+      {posted && (
+        <p role="status">
+          Roma · ${price.toLocaleString("es-MX")} MXN · Sin consenso · Vigencia
+          de ejemplo de 14 días.
+        </p>
+      )}
+      <h3>Valida otro aviso</h3>
+      <p>
+        Un letrero en Centro pide pagar antes de visitar. ¿Qué señal
+        compartirías?
+      </p>
+      <div className="signals">
+        {["Sigue disponible", "Posible riesgo", "Inactivo"].map((v) => (
+          <button
+            key={v}
+            aria-pressed={vote === v}
+            onClick={() => choose(vote === v ? "" : v)}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+      <p role="status">
+        {vote
+          ? "Señal simulada · " + vote + ". Pulsa de nuevo para retirarla."
+          : "Sin señal. Verifica antes de entregar dinero."}
+      </p>
+    </section>
   );
 }

@@ -75,7 +75,7 @@ export default function Atlas({
           L.latLngBounds(
             results.slice(0, 50).map((r) => L.latLng(r.lat, r.lng)),
           ),
-          { padding: [25, 25], maxZoom: 15 },
+          { padding: [25, 25], maxZoom: 15, animate: false },
         );
 
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
