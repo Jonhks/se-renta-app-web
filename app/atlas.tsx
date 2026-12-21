@@ -27,12 +27,14 @@ export default function Atlas({
   filters,
   flags,
   signed,
+  demo = false,
 }: {
   rows: Row[];
   protectedIds: string[];
   filters: ReturnType<typeof search>;
   flags: { publishing: boolean; confirmations: boolean; inactivity: boolean };
   signed: boolean;
+  demo?: boolean;
 }) {
   const { rpc, zone } = filters;
   const back = new URLSearchParams({
@@ -50,6 +52,7 @@ export default function Atlas({
   }
   const ref = useRef<HTMLDivElement>(null);
   const [coords, locate] = useState<number[]>([]);
+  const [tileFailure, setTileFailure] = useState(false);
   const rows = results.slice(0, 50);
   useEffect(() => {
     if (window.location.hash === "#crear-aviso") {
@@ -78,10 +81,21 @@ export default function Atlas({
           { padding: [25, 25], maxZoom: 15, animate: false },
         );
 
+      // OSM requires a truthful referrer. Send only the site origin for tiles,
+      // while keeping the application's no-referrer policy for other requests.
+      setTileFailure(false);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 18,
-      }).addTo(map);
+        referrerPolicy: "strict-origin",
+        updateWhenIdle: true,
+      })
+        .on("tileerror", (event: import("leaflet").TileErrorEvent) => {
+          if (disposed) return;
+          event.tile.style.visibility = "hidden";
+          setTileFailure(true);
+        })
+        .addTo(map);
       for (const r of results.slice(0, 50)) {
         L.circleMarker([r.lat, r.lng], {
           radius: 10,
@@ -250,7 +264,15 @@ export default function Atlas({
         className="map"
         aria-label="Mapa de reportes en CDMX"
       />
-      {signed && flags.publishing ? (
+      {tileFailure && (
+        <p role="status" className="pilot-notice">
+          El mapa base no está disponible por ahora. Los marcadores y la lista de
+          avisos siguen disponibles. <a href="#resultados">Ver lista de avisos</a>.
+        </p>
+      )}
+      {demo ? (
+        <p>Los avisos de esta demostración son ficticios. Practica arriba sin crear una cuenta.</p>
+      ) : signed && flags.publishing ? (
         <details id="crear-aviso" open={coords.length > 0}>
           <summary>＋ Crear un aviso · Reportar un letrero</summary>
           {fields()}
