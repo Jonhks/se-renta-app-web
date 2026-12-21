@@ -77,6 +77,7 @@ export default function Demo({
       <Practice />
       <Atlas
         rows={rows}
+        demo
         filters={filters}
         protectedIds={[]}
         signed={false}
