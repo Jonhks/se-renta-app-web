@@ -1,3 +1,4 @@
+import { invitedUser } from "@/lib/access";
 import Demo from "./demo";
 import { hosted,publicDemo } from "@/lib/runtime";
 import { MyRequests } from "./requests";
@@ -27,7 +28,7 @@ export default async function Home({
     db?.auth.getUser(),
   ]);
   const user = session?.data.user;
-  const invited = !hosted || user?.app_metadata.pilot === true;
+  const invited = !hosted || invitedUser(user);
   const [map, profile] =
     hosted && invited
       ? await Promise.all([
@@ -39,11 +40,11 @@ export default async function Home({
   const desk = Math.max(0, Math.min(100000, parseInt(query.desk, 10) || 0));
   const term = (query.lookup || "").slice(0, 80);
   const admin =
-    user?.app_metadata.role === "admin"
+    invited && user?.app_metadata.role === "admin"
       ? (await db?.rpc("pilot_admin", { page_index: desk, search_term: term }))
           ?.data
       : null;
-  const [casesReply, inbox] = user
+  const [casesReply, inbox] = invited && user
     ? await Promise.all([db?.rpc("my_reviews"), db?.rpc("review_inbox")])
     : [];
   const cases = casesReply?.data;
@@ -64,7 +65,7 @@ export default async function Home({
           </form>
         ) : google && db ? (
           <form action={login}>
-            <button>Entrar con Google</button>
+            <button>Registrarme o entrar con Google</button>
           </form>
         ) : (
           <span>{hosted ? "Acceso en preparación" : "Solo consulta"}</span>
@@ -81,7 +82,7 @@ export default async function Home({
       </p>
       {query.error && (
         <p role="alert">
-          {query.error === "auth"
+          {query.error === "invite" ? "Necesitas una invitación vigente y una cuenta de Google confirmada." : query.error === "auth"
             ? "No se pudo iniciar sesión."
             : "Cambio rechazado. Revisa los datos, permisos y vigencia."}
         </p>
