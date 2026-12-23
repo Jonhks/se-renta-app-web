@@ -1,7 +1,7 @@
 import { chromium, devices } from "playwright-core";
 import assert from "node:assert/strict";
-const app = "http://127.0.0.1:3003",
-  landing = "http://127.0.0.1:3002";
+const app = "http://127.0.0.1:" + (Number(process.env.DEMO_PORT) || 3003),
+  landing = "http://127.0.0.1:" + (Number(process.env.LANDING_PORT) || 3002);
 const browser = await chromium.launch({ executablePath: "/usr/bin/chromium" });
 try {
   for (const device of ["iPhone 13", "Pixel 5"]) {

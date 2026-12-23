@@ -28,7 +28,7 @@ export default function CommunityBox({
   return (
     <>
       {signed && (
-        <details id="mi-comunidad">
+        <details id="mi-comunidad" open={!member}>
           <summary>
             Mi comunidad · {member?.score ?? 0} puntos ·{" "}
             {info.inbox?.filter((n) => !n.seen).length ?? 0} avisos nuevos
@@ -55,6 +55,7 @@ export default function CommunityBox({
               <button>Marcar avisos como leídos</button>
             </form>
           )}
+          {!member && <p>Completa tu perfil para participar. Puedes dejar el alias vacío para mantenerlo privado. Tu correo no se publica.</p>}
           <form action={submit}>
             {action("alias")}
             <label>
@@ -70,7 +71,7 @@ export default function CommunityBox({
               Usa de 3 a 24 letras sin acentos, números o guion bajo. Deja el
               campo vacío para salir del reconocimiento público.
             </p>
-            <button>Guardar preferencia</button>
+            <button>{member ? "Guardar preferencia" : "Crear perfil"}</button>
           </form>
           <form action={submit}>
             {action("feedback")}

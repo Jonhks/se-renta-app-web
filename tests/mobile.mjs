@@ -6,6 +6,8 @@ const browser = await chromium.launch({
   executablePath: "/usr/bin/chromium",
   headless: true,
 });
+const app = "http://127.0.0.1:" + (Number(process.env.APP_PORT) || 3001);
+const landing = "http://127.0.0.1:" + (Number(process.env.LANDING_PORT) || 3002);
 const problems = new Set();
 async function audit(page) {
   await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
@@ -37,7 +39,7 @@ try {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("https://**/*", (route) => route.abort());
     if (!process.env.APP_ONLY) {
-      await page.goto("http://127.0.0.1:3002");
+      await page.goto(landing);
       await page.getByRole("link", { name: /Ver cómo funciona/ }).click();
       assert.equal(new URL(page.url()).hash, "#demo");
       await page.getByRole("button", { name: /Crea tu aviso/ }).click();
@@ -52,7 +54,7 @@ try {
       await noOverflow(page);
       await audit(page);
     }
-    await page.goto("http://127.0.0.1:3001");
+    await page.goto(app);
     await page.locator(".leaflet-container").waitFor({ timeout: 15000 });
     assert.ok(await page.getByText(/reportes visibles/).isVisible());
     assert.equal(await page.getByText("Moderación y reglas").count(), 0);
@@ -78,7 +80,7 @@ try {
     assert.equal(new URL(page.url()).searchParams.get("q"), "Balcón");
     await noOverflow(page);
     await page.getByRole("link", { name: "Limpiar filtros" }).click();
-    await page.waitForURL("http://127.0.0.1:3001/");
+    await page.waitForURL(app + "/");
     await page.locator(".leaflet-container").waitFor();
     assert.deepEqual(errors, []);
     await page.close();
