@@ -19,6 +19,22 @@ create function auth.uid() returns uuid language sql as $$select (auth.jwt()->>'
       { encoding: "utf8" },
     );
     await db.exec(bundle);
+    const seed = await readFile("cloud/seed-private.sql", "utf8");
+    await assert.rejects(db.exec(seed), /no rows/);
+    await db.exec(`begin;
+      insert into auth.users(id, created_at, email_confirmed_at, raw_app_meta_data)
+      values (gen_random_uuid(),now(),now(),'{"pilot":true,"synthetic_cdmx":true,"provider":"google"}');
+      ${seed}
+      ${seed}`);
+    assert.equal(
+      (
+        await db.query(
+          "select count(*)::int n from community.rental_reports where description like 'SIMULACIÓN · %'",
+        )
+      ).rows[0].n,
+      8,
+    );
+    await db.exec("rollback;");
     await db.exec(
       "begin;" + (await readFile("tests/private.sql", "utf8")) + "rollback;",
     );

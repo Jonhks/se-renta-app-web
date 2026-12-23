@@ -23,7 +23,9 @@ export async function GET(req: Request) {
   const home = await db.rpc("community_home");
   if (home.error || !home.data) {
     await db.auth.signOut({ scope: "local" });
-    return back(home.error?.code === "42501" ? "/?error=invite" : "/?error=auth");
+    return back(
+      home.error?.code === "42501" ? "/?error=invite" : "/?error=auth",
+    );
   }
   return back(home.data.member ? "/" : "/#mi-comunidad");
 }

@@ -2,9 +2,9 @@
 # Run from the application root. No production endpoint or OAuth secret required.
 set -euo pipefail
 export NEXT_TELEMETRY_DISABLED=1
-node_modules/.bin/eslint app lib/pilot.ts lib/policy.ts proxy.ts scripts/*.mjs tests/*.mjs
+node_modules/.bin/eslint app lib proxy.ts scripts/*.mjs tests/*.mjs
 node_modules/.bin/tsc --noEmit
-node --test tests/preview.mjs tests/pwa.mjs
+node --import tsx --test tests/access.mjs tests/preview.mjs tests/pwa.mjs
 node --test tests/community.mjs tests/cloud.mjs
 if [[ "${1:-}" == "--integration" ]]; then
   for file in tests/roles.sql tests/reconsideration.sql tests/evidence.sql tests/performance.sql; do
