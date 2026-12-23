@@ -33,4 +33,41 @@ begin
  perform set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000004","app_metadata":{"provider":"google","pilot":true,"role":"admin"}}',true);
  perform public.pilot_admin();
 end$$;
+-- Exercise versioning through the invite-only wrappers, not the inner functions.
+do $$
+declare previous jsonb:=public.pilot_admin()->'versions'->0;
+declare current_rules jsonb;
+begin
+ perform public.change_policy('{"witnesses":4,"points":2}', 'Prueba de configuración privada', (previous->>'version')::bigint);
+ current_rules:=public.pilot_admin()->'versions'->0;
+ if not (current_rules @> '{"witnesses":4,"points":2}'::jsonb) then raise exception 'Reglas no aplicadas'; end if;
+ perform public.change_policy('{}','Restaurar piloto privado',(current_rules->>'version')::bigint,(previous->>'version')::bigint);
+ current_rules:=public.pilot_admin()->'versions'->0;
+ if current_rules->'witnesses' is distinct from previous->'witnesses'
+ or current_rules->'points' is distinct from previous->'points' then raise exception 'Restauración incompleta'; end if;
+end$$;
 reset role;
+
+-- A valid-looking token cannot override live revocation or account status.
+do $$
+declare member uuid:='30000000-0000-4000-8000-000000000001';
+declare scenario text;
+begin
+ foreach scenario in array array['revoked','banned','unconfirmed','deleted','provider','stale_admin'] loop
+  update auth.users set
+    banned_until=case when scenario='banned' then now()+interval '1 hour' end,
+    deleted_at=case when scenario='deleted' then now() end,
+    email_confirmed_at=case when scenario<>'unconfirmed' then now() end,
+    raw_app_meta_data=jsonb_build_object('provider',case when scenario='provider' then 'email' else 'google' end,'pilot',scenario<>'revoked','role','user')
+  where id=member;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',member,'app_metadata',jsonb_build_object('provider','google','pilot',true,'role',case when scenario='stale_admin' then 'admin' else 'user' end))::text,true);
+  set local role authenticated;
+  begin
+    perform public.community_home();
+    raise exception 'Acceso inesperado para %',scenario;
+  exception when insufficient_privilege then
+    if sqlerrm<>'Invitación requerida' then raise; end if;
+  end;
+  reset role;
+ end loop;
+end$$;

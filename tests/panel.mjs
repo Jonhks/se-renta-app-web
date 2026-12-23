@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
+import { limits, switches } from "../lib/policy.ts";
 import Panel from "../app/panel.tsx";
 import CommunityBox from "../app/community.tsx";
 const id = "00000000-0000-4000-8000-000000000001";
@@ -131,15 +132,37 @@ try {
       0,
     );
     assert.equal(await page.locator("main article script").count(), 0);
-    const limit = page.getByLabel("Testigos independientes");
-    await limit.fill("1");
-    assert.equal(await limit.evaluate((el) => el.checkValidity()), false);
-    await limit.fill("3");
     assert.ok(
       await page
         .getByRole("button", { name: "Corroborar", exact: true })
         .isEnabled(),
     );
+    const rules = page.locator('form:has(input[name="witnesses"])');
+    for (const [key, [, min, max]] of Object.entries(limits)) {
+      const field = rules.locator('input[name="' + key + '"]');
+      assert.equal(await field.inputValue(), String(cfg[key]));
+      for (const n of [min - 1, min, max, max + 1]) {
+        await field.fill(String(n));
+        assert.equal(
+          await field.evaluate((el) => el.checkValidity()),
+          n >= min && n <= max,
+          key,
+        );
+      }
+      await field.fill(String(cfg[key]));
+    }
+    for (const key of Object.keys(switches)) {
+      const field = rules.locator('input[name="' + key + '"]');
+      assert.equal(await field.isChecked(), cfg[key]);
+      await field.uncheck();
+      await field.check();
+    }
+    assert.equal(
+      await rules.locator('[name="services"],[name="calculator"]').count(),
+      0,
+    );
+    await rules.locator('[name="reason"]').fill("Prueba de reglas");
+    assert.ok(await rules.evaluate((form) => form.checkValidity()));
     await page.getByLabel("Restaurar reglas").selectOption("1");
     await page.addScriptTag({
       path: createRequire(import.meta.url).resolve("axe-core/axe.min.js"),

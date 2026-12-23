@@ -30,3 +30,4 @@ create index if not exists requests_report_fkey_idx on community.requests (repor
 create index if not exists requests_reviewer_fkey_idx on community.requests (reviewer);
 create index if not exists reviews_author_fkey_idx on local_services.reviews (author);
 create index if not exists revocations_reviewer_fkey_idx on community.revocations (reviewer);
+create index if not exists reviews_provider_owner_id_fkey_idx on local_services.reviews (provider, owner_id);
