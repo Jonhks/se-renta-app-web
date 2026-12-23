@@ -28,7 +28,7 @@ jobs:
           git config user.name "github-actions[bot]"
           npm version patch --no-git-tag-version
           VERSION=$(node -p "require('./package.json').version")
-          git add package.json
+          git add package.json package-lock.json
           git commit -m "chore: bump version to v$VERSION [skip ci]"
           git tag "v$VERSION"
           git push
@@ -36,7 +36,3 @@ jobs:
 
       - name: Install & Build
         run: npm ci && npm run build
-
-      # Add your deploy step here (Vercel, Firebase Hosting, etc.)
-      # - name: Deploy to Vercel
-      #   run: npx vercel --prod --token=${{ secrets.VERCEL_TOKEN }}

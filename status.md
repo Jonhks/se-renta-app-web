@@ -1,3 +1,5 @@
+> Archivo histórico anterior a Supabase. Para el estado actual consulta PILOTO.md.
+
 ⸻
 
 SE RENTA
