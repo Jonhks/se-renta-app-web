@@ -52,6 +52,7 @@ export default function Atlas({
   }
   const ref = useRef<HTMLDivElement>(null);
   const [coords, locate] = useState<number[]>([]);
+  const layer = useRef<import("leaflet").TileLayer | null>(null);
   const [tileFailure, setTileFailure] = useState(false);
   const rows = results.slice(0, 50);
   useEffect(() => {
@@ -84,7 +85,7 @@ export default function Atlas({
       // OSM requires a truthful referrer. Send only the site origin for tiles,
       // while keeping the application's no-referrer policy for other requests.
       setTileFailure(false);
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      layer.current = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         maxZoom: 18,
         referrerPolicy: "strict-origin",
@@ -113,6 +114,7 @@ export default function Atlas({
     });
     return () => {
       disposed = true;
+      layer.current = null;
       map?.remove();
     };
   }, [results, signed, flags.publishing, rpc.e, rpc.w, rpc.n, rpc.s]);
@@ -267,7 +269,11 @@ export default function Atlas({
       {tileFailure && (
         <p role="status" className="pilot-notice">
           El mapa base no está disponible por ahora. Los marcadores y la lista de
-          avisos siguen disponibles. <a href="#resultados">Ver lista de avisos</a>.
+          avisos siguen disponibles.
+          <button type="button" onClick={() => {
+            setTileFailure(false);
+            layer.current?.redraw();
+          }}>Reintentar mapa</button>{" "} <a href="#resultados">Ver lista de avisos</a>.
         </p>
       )}
       {demo ? (
