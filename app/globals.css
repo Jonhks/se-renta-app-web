@@ -1,101 +1,233 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 @import "leaflet/dist/leaflet.css";
-@import "tailwindcss";
-
-/* ── Light mode (default) ───────────────────────────────── */
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --header-bg: #ffffff;
-  --header-border: #e5e7eb;
+* {
+  box-sizing: border-box;
 }
-
-/* ── Dark mode (class-based, set by ThemeContext) ─────── */
-html.dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --header-bg: #111111;
-  --header-border: #27272a;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --animate-bounce: bounce 0.6s infinite;
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: "Inter", sans-serif;
-  font-weight: 400;
-  transition:
-    background 0.2s,
-    color 0.2s;
+  margin: 0;
+  background: #f5f5ef;
+  color: #16392f;
+  font: 16px/1.5 system-ui;
 }
-
-/* ── Se Renta Logo global styles ───────────────────────── */
-.se-renta-logo-wrapper {
+main {
+  max-width: 960px;
+  margin: auto;
+  padding: 18px;
+}
+header,
+form {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  text-decoration: none;
-  color: inherit;
+}
+header {
+  justify-content: space-between;
+}
+header strong {
+  font-size: 24px;
+}
+h1 {
+  font-size: clamp(30px, 5vw, 54px);
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  margin-bottom: 12px;
+}
+.map {
+  height: 46vh;
+  border-radius: 24px;
+  isolation: isolate;
+}
+button,
+input,
+select,
+summary {
+  font: inherit;
+  border: 1px solid #8aa29b;
+  border-radius: 12px;
+  padding: 10px;
+  background: white;
+  max-width: 100%;
+}
+button,
+summary {
+  cursor: pointer;
+  color: #fff;
+  background: #124938;
+}
+button[aria-pressed="true"] {
+  background: #f5dc80;
+  color: #123;
+}
+article,
+section,
+details,
+footer {
+  padding: 18px;
+  background: white;
+  margin-top: 16px;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+form {
+  margin: 12px 0;
+}
+label,
+input {
+  display: block;
+}
+pre {
+  white-space: pre-wrap;
+}
+footer {
+  text-align: center;
+}
+a {
+  color: #075944;
+  text-underline-offset: 0.2em;
+  font-weight: 650;
+}
+.skip {
+  position: absolute;
+  left: -10000px;
+}
+.skip:focus {
+  left: 1rem;
+  background: white;
+  z-index: 9999;
+  padding: 12px;
+}
+:focus-visible {
+  outline: 3px solid #9d4109;
+  outline-offset: 4px;
+}
+.filters,
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 14px;
+  padding: 18px;
+  background: #e4eee4;
+  border-radius: 18px;
+  align-items: end;
+  margin: 18px 0;
+}
+.metrics dd {
+  font-size: 28px;
+  font-weight: 700;
+  margin: 0;
+}
+label,
+.filters input,
+.filters select {
+  min-width: 0;
+}
+.filters input,
+.filters select,
+textarea {
+  width: 100%;
+  display: block;
+}
+textarea {
+  font: inherit;
+  min-height: 6em;
+}
+select {
+  display: block;
+}
+input[type="checkbox"] {
+  display: inline-block;
+  width: 1.4em;
+  height: 1.4em;
+  vertical-align: middle;
+  accent-color: #124938;
+}
+label:has(input[type="checkbox"]) {
+  padding: 10px;
+}
+nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+nav a,
+.filters a {
+  padding: 10px 0;
+}
+button:disabled {
+  background: #596560;
+  cursor: not-allowed;
+}
+#admin article {
+  border: 1px solid #d6dfda;
+}
+#admin form {
+  border-top: 1px solid #d6dfda;
+  padding-top: 12px;
+}
+#admin form label {
+  flex: 1 1 180px;
+  max-width: 100%;
+}
+#admin form input:not([type="checkbox"]) {
+  width: 100%;
+}
+@media (max-width: 540px) {
+  article,
+  details,
+  section {
+    padding: 12px;
+  }
+  #admin {
+    padding: 6px;
+  }
+  h2 {
+    font-size: 21px;
+  }
+  .map {
+    height: 39vh;
+  }
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 12px;
+  }
+  .filters label:nth-child(5) {
+    grid-column: 1/-1;
+  }
+  form label {
+    max-width: 100%;
+  }
+  button {
+    max-width: 100%;
+  }
 }
 
-.se-renta-logo-wrapper svg {
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-}
+/* Se Renta 2.0 shared visual identity; functional flows remain unchanged. */
+:root { --ink:#15392f; --deep:#123a31; --forest:#1e5848; --paper:#f8f6ee; --white:#fffdf8; --line:#d9ddd2; --sage:#e7eee4; --gold:#eac565; }
+body { background:var(--paper); color:var(--ink); }
+main { max-width:1100px; padding: clamp(16px,3vw,32px); }
+header { padding:10px 0 18px; border-bottom:1px solid var(--line); }
+header strong { letter-spacing:-.055em; font-size:28px; }
+header > span { color:#49645b; font-weight:650; font-size:13px; }
+header form { margin:0; }
+h1 { font-weight:800; margin-top:30px; letter-spacing:-.055em; }
+h2,h3 { letter-spacing:-.035em; line-height:1.2; }
+button,summary { background:var(--deep); border-color:var(--deep); border-radius:12px; min-height:44px; font-weight:650; }
+button:not(:disabled):hover { background:#28624f; }
+button[aria-pressed="true"],button[aria-pressed="true"]:hover { background:var(--gold); color:var(--ink); border-color:#b89137; }
+input,select,textarea { border-color:#9cafa5; border-radius:10px; color:var(--ink); background:var(--white); min-height:44px; }
+textarea { padding:10px; border:1px solid #9cafa5; }
+article,section,details,footer { background:var(--white); border:1px solid var(--line); border-radius:20px; }
+.filters,.metrics { background:var(--sage); }
+.map { border:1px solid var(--line); border-radius:20px; }
+a { color:var(--forest); }
+.pilot-notice { background:var(--sage); border:1px solid var(--line); padding:14px; border-radius:14px; font-size:14px; }
+.invite-card { border:1px solid var(--line); margin-top:20px; padding:24px; border-radius:20px; background:var(--white); }
+.invite-card h2 { margin:0 0 10px; font-size:24px; }
+.invite-card p { max-width:65ch; margin-bottom:0; color:#49645b; }
+@media(max-width:540px) { main { padding:14px; } header { gap:8px 12px; } header strong { font-size:24px; } .invite-card { padding:18px; } }
 
-.se-renta-logo-text {
-  font-family: "Inter", sans-serif;
-  font-weight: 600;
-  font-size: 20px;
-  letter-spacing: -0.3px;
-  line-height: 1;
-}
-
-/* Leaflet Popup overrides for SE RENTA */
-.leaflet-popup-content-wrapper {
-  padding: 0;
-  overflow: hidden;
-  border-radius: 12px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2) !important;
-}
-
-.leaflet-popup-content {
-  margin: 14px 16px !important;
-  line-height: 1.4;
-}
-
-.leaflet-popup-tip-container {
-  width: 20px;
-  height: 10px;
-}
-
-.leaflet-popup-close-button {
-  color: #999 !important;
-  margin-top: 4px;
-  margin-right: 4px;
-}
-
-.leaflet-popup-close-button:hover {
-  color: #333 !important;
-}
-
-.leaflet-popup-content a {
-  color: white !important;
-  /* color: inherit !important; */
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+.pwa-tools { max-width:1100px; margin:0 auto 24px; padding:0 clamp(16px,3vw,32px); }
+.pwa-tools h2 { font-size:20px; }
+.pwa-tools details { margin-top:10px; }
+.pwa-tools [role=status]:empty { display:none; }
+.signals{display:flex;flex-wrap:wrap;gap:8px}#crear-aviso{scroll-margin-top:24px}
